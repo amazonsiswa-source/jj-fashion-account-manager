@@ -57,15 +57,37 @@ select,input,textarea{background:#0f1010;color:#f7f2e7;border:1px solid #5b4a25;
 .modal{display:none;position:fixed;inset:0;background:#000b;z-index:10;padding:18px;align-items:center;justify-content:center}.modal.show{display:flex}.modalbox{background:#171713;border:1px solid var(--gold);border-radius:18px;padding:17px;width:min(520px,100%);max-height:90vh;overflow:auto}.modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.modalhead h3{margin:0;color:var(--gold2)}.close{background:#302711;color:var(--gold2);border:1px solid var(--line);border-radius:9px;padding:6px 10px}
 .empty{color:var(--muted);text-align:center;padding:20px}.smallbtn{background:#2a2416;border:1px solid #705b2b;color:var(--gold2);border-radius:8px;padding:6px 9px}
 @media(min-width:650px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.market-grid{gap:12px}.market{padding:14px}.market b{font-size:13px}.actions{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Supabase authentication gate */
+body:not(.authenticated)>header,body:not(.authenticated)>main,body:not(.authenticated)>.bottom,body:not(.authenticated)>.modal{visibility:hidden}
+.auth-screen{position:fixed;inset:0;z-index:100;background:radial-gradient(ellipse at 50% 0,#2a210d 0,#080909 55%);display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-card{width:min(440px,100%);background:linear-gradient(145deg,#191811,#101212);border:1px solid var(--gold);border-radius:20px;padding:22px;box-shadow:0 18px 55px #000b}
+.auth-card h1{color:var(--gold2);font-size:22px;margin:0 0 5px}.auth-card p{color:var(--muted);margin:0 0 18px}.auth-field{margin:12px 0}.auth-field label{display:block;color:#d8c995;font-size:12px;margin-bottom:6px}.auth-card button{width:100%;margin-top:10px}.auth-error{display:none;background:#351918;border:1px solid #9b4541;color:#ffb6ae;padding:9px;border-radius:9px;margin-top:12px;font-size:12px}.auth-error.show{display:block}.logout-btn{background:#211d13;color:var(--gold2);border:1px solid #705b2b;border-radius:9px;padding:7px 10px;font-size:11px;margin-left:8px}
+
 </style>
 </head>
 <body>
+
+<div class="auth-screen" id="authScreen">
+ <form class="auth-card" id="loginForm">
+  <div class="brandmark" style="margin-bottom:14px">JJ</div>
+  <h1>JJ FASHION Account Login</h1>
+  <p>Sign in with your authorized Jafar or Javed account.</p>
+  <div class="auth-field"><label for="loginPerson">Who is signing in?</label><select id="loginPerson" required><option value="Jafar">Jafar</option><option value="Javed">Javed</option></select></div>
+  <div class="auth-field"><label for="loginEmail">Email address</label><input id="loginEmail" type="email" autocomplete="username" placeholder="Enter your registered email" required></div>
+  <div class="auth-field"><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter your app password" required></div>
+  <button class="btn primary" id="loginSubmit" type="submit">SIGN IN</button>
+  <div class="auth-error" id="loginError" role="alert"></div>
+  <p style="font-size:11px;margin:14px 0 0">Only accounts already created in JJ FASHION VOICE can sign in. Do not share your password.</p>
+ </form>
+</div>
+
 <header>
  <div class="brandmark">JJ</div><div><div class="brandname">JJ FASHION</div><div class="subtitle">ACCOUNT MANAGER</div></div>
- <div class="premium">✦ PREMIUM BUSINESS CONTROL</div>
+ <div class="premium">✦ PREMIUM BUSINESS CONTROL<br><button type="button" class="logout-btn" id="logoutBtn">LOG OUT</button></div>
 </header>
 <main>
- <div class="toprow"><div><div class="date" id="today"></div><h1>Business Dashboard</h1></div><select id="owner" class="owner" aria-label="Account owner"> <option>Jafar</option><option>Javed</option>></select></div>
+ <div class="toprow"><div><div class="date" id="today"></div><h1>Business Dashboard</h1></div><select id="owner" class="owner" aria-label="Account owner"> <option value="Jafar">Jafar</option><option value="Javed">Javed</option></select></div>
  <div class="market-grid" id="marketCards"></div>
  <div class="kpis">
   <div class="kpi"><small>TOTAL SALES</small><strong id="totalSales">₹0</strong><em>↗ Sales recorded</em></div>
@@ -117,7 +139,7 @@ select,input,textarea{background:#0f1010;color:#f7f2e7;border:1px solid #5b4a25;
     <button type="button" class="voice-toggle" id="liveToggle" onclick="toggleVoiceMode('live')">TURN LIVE ON</button>
     <p class="voice-note">Turn Live Voice ON or OFF independently. Two-way live audio will be connected after voice backend setup.</p>
    </div>
-   <div class="alert">These controls currently switch the mode status in this browser only. They do not yet transmit or receive voice. Real communication between Jafar and Javed requires secure sign-in, an online backend and microphone permission.</div>
+   <div class="alert">Your account is signed in securely. Voice buttons are currently interface controls only; live audio and push-to-talk still require the WebRTC calling layer and microphone permission.</div>
   </div>
  </section>
 
@@ -131,9 +153,33 @@ select,input,textarea{background:#0f1010;color:#f7f2e7;border:1px solid #5b4a25;
  <button class="active" data-page="dashboard"><span>⌂</span>Dashboard</button><button data-page="stock"><span>◇</span>Stock</button><button data-page="orders"><span>🛒</span>Orders</button><button data-page="payments"><span>₹</span>Payment</button><button data-page="voice"><span>◉</span>Voice</button><button data-page="more"><span>▦</span>More</button>
 </nav>
 <div class="modal" id="modal"><div class="modalbox"><div class="modalhead"><h3 id="modalTitle">Add Record</h3><button class="close" onclick="closeModal()">✕</button></div><form id="recordForm"></form></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (()=>{
 'use strict';
+const SUPABASE_URL='https://ivmybqftrzrelwmsmxyk.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_-ufYpZO9B4GlBWKtf0mT2A_dtbNLY3B';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const authScreen=document.getElementById('authScreen');
+const loginForm=document.getElementById('loginForm');
+const loginError=document.getElementById('loginError');
+const loginSubmit=document.getElementById('loginSubmit');
+function showSignedIn(session){
+ if(session){document.body.classList.add('authenticated');authScreen.style.display='none';const person=sessionStorage.getItem('JJ_AUTH_IDENTITY')||'Jafar';const owner=document.getElementById('owner');if(owner)owner.value=person;}
+ else{document.body.classList.remove('authenticated');authScreen.style.display='flex';}
+}
+loginForm.addEventListener('submit',async e=>{
+ e.preventDefault();loginError.classList.remove('show');loginSubmit.disabled=true;loginSubmit.textContent='SIGNING IN…';
+ const person=document.getElementById('loginPerson').value;
+ const email=document.getElementById('loginEmail').value.trim();
+ const password=document.getElementById('loginPassword').value;
+ try{const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;sessionStorage.setItem('JJ_AUTH_IDENTITY',person);document.getElementById('owner').value=person;showSignedIn(data.session);}
+ catch(err){loginError.textContent=err.message||'Login failed. Check your email and password.';loginError.classList.add('show');}
+ finally{loginSubmit.disabled=false;loginSubmit.textContent='SIGN IN';}
+});
+document.getElementById('logoutBtn').addEventListener('click',async()=>{await sb.auth.signOut();sessionStorage.removeItem('JJ_AUTH_IDENTITY');showSignedIn(null);});
+sb.auth.onAuthStateChange((_event,session)=>showSignedIn(session));
+sb.auth.getSession().then(({data})=>showSignedIn(data.session));
 const KEY='JJ_FASHION_ACCOUNT_V1';
 const MARKETS=['Amazon','Flipkart','Meesho','JioMart','My Store'];
 const COLORS=['#e9bd45','#45c8ef','#e66ac0','#ef6969','#54c7a5'];
@@ -219,7 +265,7 @@ window.deleteRecord=(type,id)=>{if(!confirm('Delete this record?'))return;db[typ
 window.toggleReminder=id=>{let x=db.reminders.find(x=>x.id===id);if(x){x.done=!x.done;save()}};
 window.exportData=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='JJ-Fashion-Backup-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)};
 window.importData=e=>{let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!confirm('Import backup? This will replace current app records.'))return;db={...blank(),...x,settings:{lowLimit:5,...x.settings}};log('Backup imported');save();alert('Backup imported successfully')}catch(err){alert('Invalid backup file')}};r.readAsText(file);e.target.value=''};
-$('owner').addEventListener('change',()=>{});
+$('owner').addEventListener('change',()=>{sessionStorage.setItem('JJ_AUTH_IDENTITY',$('owner').value);});
 
 window.selectVoiceMode=function(mode){
  document.getElementById('walkieControls').classList.toggle('show',mode==='walkie');
