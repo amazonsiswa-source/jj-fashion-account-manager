@@ -56,17 +56,7 @@ select,input,textarea{background:#0f1010;color:#f7f2e7;border:1px solid #5b4a25;
 .alert{background:#2a2110;border:1px solid #705b2b;color:#e8d49a;border-radius:11px;padding:10px;font-size:12px;margin-top:10px}
 .modal{display:none;position:fixed;inset:0;background:#000b;z-index:10;padding:18px;align-items:center;justify-content:center}.modal.show{display:flex}.modalbox{background:#171713;border:1px solid var(--gold);border-radius:18px;padding:17px;width:min(520px,100%);max-height:90vh;overflow:auto}.modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.modalhead h3{margin:0;color:var(--gold2)}.close{background:#302711;color:var(--gold2);border:1px solid var(--line);border-radius:9px;padding:6px 10px}
 .empty{color:var(--muted);text-align:center;padding:20px}.smallbtn{background:#2a2416;border:1px solid #705b2b;color:var(--gold2);border-radius:8px;padding:6px 9px}
-
-#authGate{position:fixed;inset:0;z-index:30;background:radial-gradient(ellipse at 50% 0,#211b0b 0,#080909 58%);display:flex;align-items:center;justify-content:center;padding:20px}
-#authGate.hidden{display:none}
-.authbox{width:min(420px,100%);background:linear-gradient(145deg,#171713,#111313);border:1px solid var(--gold);border-radius:20px;padding:22px;box-shadow:0 18px 60px #000b}
-.authbox h2{color:var(--gold2);margin:0 0 5px}.authbox p{color:var(--muted);margin:0 0 18px;font-size:12px}
-.authbox label{display:block;color:var(--muted);font-size:12px;margin:12px 0 5px}
-.authbox button{width:100%;margin-top:15px}
-.autherror{color:#ff8d87;font-size:12px;margin-top:10px;min-height:18px}
-#sessionBar{font-size:11px;color:var(--muted);margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-#sessionBar button{background:#2a2416;border:1px solid #705b2b;color:var(--gold2);border-radius:8px;padding:6px 9px}
-\n@media(min-width:650px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.market-grid{gap:12px}.market{padding:14px}.market b{font-size:13px}.actions{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:650px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.market-grid{gap:12px}.market{padding:14px}.market b{font-size:13px}.actions{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -151,25 +141,10 @@ const $=id=>document.getElementById(id);
 const money=n=>'₹'+(Number(n)||0).toLocaleString('en-IN',{maximumFractionDigits:2});
 const today=()=>new Date().toISOString().slice(0,10);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const SUPABASE_URL='https://ivmvbqftrzrelwmsmxvk.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY='sb_publishable_-ufYpZO9B4GlBWKtf0mT2A_dtbNLY3B';
-const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-let cloudReady=false, cloudSaveTimer=null;
 let db=load();
 function blank(){return {sales:[],stock:[],payments:[],returns:[],reminders:[],activity:[],settings:{lowLimit:5}}}
 function load(){try{let x=JSON.parse(localStorage.getItem(KEY)||'null');if(!x||typeof x!=='object')return blank();return {...blank(),...x,settings:{lowLimit:5,...(x.settings||{})},sales:Array.isArray(x.sales)?x.sales:[],stock:Array.isArray(x.stock)?x.stock:[],payments:Array.isArray(x.payments)?x.payments:[],returns:Array.isArray(x.returns)?x.returns:[],reminders:Array.isArray(x.reminders)?x.reminders:[],activity:Array.isArray(x.activity)?x.activity:[]}}catch(e){return blank()}}
-function save(){
- localStorage.setItem(KEY,JSON.stringify(db));render();
- if(cloudReady){
-  clearTimeout(cloudSaveTimer);
-  cloudSaveTimer=setTimeout(async()=>{
-   const {data:{user}}=await supabaseClient.auth.getUser();
-   if(!user)return;
-   const {error}=await supabaseClient.from('jj_fashion_app_data').upsert({id:1,data:db,updated_at:new Date().toISOString()},{onConflict:'id'});
-   if(error) console.error('Cloud save failed:',error.message);
-  },500);
- }
-}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
 function log(msg){db.activity.unshift({id:uid(),date:today(),text:msg});db.activity=db.activity.slice(0,100)}
 function total(arr,key){return arr.reduce((s,x)=>s+(Number(x[key])||0),0)}
 function marketSales(m){return total(db.sales.filter(x=>x.market===m),'amount')}
@@ -178,4 +153,96 @@ function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;',
 function emptyRow(cols,msg='No records yet'){return `<tr><td colspan="${cols}" class="empty">${msg}</td></tr>`}
 function marketOptions(){return MARKETS.map(m=>`<option>${m}</option>`).join('')}
 function render(){
- const salesTotal=total(db.sale
+ const salesTotal=total(db.sales,'amount'),orders=total(db.sales,'qty'),stock=total(db.stock,'qty'),returns=total(db.returns,'qty'),sku=db.stock.length,pay=total(db.payments,'amount'),low=db.stock.filter(x=>Number(x.qty)<=Number(x.limit??db.settings.lowLimit));
+ $('today').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'2-digit',month:'short',year:'numeric'});
+ $('totalSales').textContent=money(salesTotal);$('totalOrders').textContent=orders;$('totalPayments').textContent=money(pay);$('totalStock').textContent=stock;$('totalReturns').textContent=returns;$('totalSku').textContent=sku;$('lowCount').textContent=low.length;$('limitLabel').textContent=db.settings.lowLimit;
+ $('marketCards').innerHTML=MARKETS.map((m,i)=>`<div class="market"><div class="logo ${['amazon','flipkart','meesho','jio','store'][i]}">${[
+ '<svg viewBox="0 0 40 40" aria-label="Amazon"><text x="5" y="26" font-size="27" font-family="Georgia" font-weight="bold" fill="#f3a847">a</text><path d="M8 30 Q20 39 33 29" fill="none" stroke="#f3a847" stroke-width="2.5" stroke-linecap="round"/></svg>',
+ '<svg viewBox="0 0 48 48" role="img" aria-label="Flipkart app logo"><circle cx="24" cy="24" r="24" fill="#ffdf00"/><path d="M15 11h8v8h12v7H23v12h-8V26H8v-7h7z" fill="#2874f0"/><path d="M8 15h8M6 20h9M8 25h7" stroke="#2874f0" stroke-width="2.4" stroke-linecap="round"/><path d="M25 11h11" stroke="#2874f0" stroke-width="2.4" stroke-linecap="round"/></svg>',
+ '<svg viewBox="0 0 40 40" aria-label="Meesho"><rect x="3" y="3" width="34" height="34" rx="9" fill="#e66bb8"/><text x="20" y="27" text-anchor="middle" font-size="24" font-weight="900" fill="white">m</text></svg>',
+ '<svg viewBox="0 0 40 40" aria-label="JioMart"><circle cx="20" cy="20" r="18" fill="#e94c58"/><text x="20" y="25" text-anchor="middle" font-size="14" font-weight="900" fill="white">Jio</text></svg>',
+ '<svg viewBox="0 0 48 48" role="img" aria-label="My Store app logo"><circle cx="24" cy="24" r="24" fill="#fff0f5"/><path d="M15 17h18l2 17H13z" fill="#273b68"/><path d="M19 18v-4a5 5 0 0 1 10 0v4" fill="none" stroke="#273b68" stroke-width="2.8" stroke-linecap="round"/><path d="M19 23h10" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><text x="24" y="42" text-anchor="middle" font-size="5.5" font-weight="800" fill="#273b68">MyStore</text></svg>'
+ ][i]}</div><b>${m}</b><strong>${money(marketSales(m))}</strong><small>Orders: ${marketOrders(m)}</small></div>`).join('');
+ $('stockTable').innerHTML=db.stock.length?db.stock.map(x=>`<tr><td>${escapeHtml(x.sku)}</td><td>${escapeHtml(x.name)}</td><td class="${Number(x.qty)<=Number(x.limit??db.settings.lowLimit)?'red':'green'}">${x.qty}</td><td>${x.limit??db.settings.lowLimit}</td><td><button class="smallbtn" onclick="editStock('${x.id}')">Edit</button> <button class="smallbtn" onclick="deleteRecord('stock','${x.id}')">×</button></td></tr>`).join(''):emptyRow(5);
+ $('lowTable').innerHTML=low.length?low.map(x=>`<tr><td>${escapeHtml(x.sku)}</td><td>${escapeHtml(x.name)}</td><td class="red"><b>${x.qty}</b></td></tr>`).join(''):emptyRow(3,'No low-stock products');
+ $('ordersTable').innerHTML=db.sales.length?db.sales.slice().reverse().map(x=>`<tr><td>${x.date}</td><td>${escapeHtml(x.market)}</td><td>${escapeHtml(x.orderId||'-')}</td><td>${escapeHtml(x.product)}</td><td>${x.qty}</td><td>${money(x.amount)}</td></tr>`).join(''):emptyRow(6);
+ $('returnsTable').innerHTML=db.returns.length?db.returns.slice().reverse().map(x=>`<tr><td>${x.date}</td><td>${escapeHtml(x.market)}</td><td>${escapeHtml(x.orderId||'-')}</td><td>${escapeHtml(x.product)}</td><td>${x.qty}</td><td><span class="pill">${escapeHtml(x.status)}</span></td></tr>`).join(''):emptyRow(6);
+ $('paymentsTable').innerHTML=db.payments.length?db.payments.slice().reverse().map(x=>`<tr><td>${x.date}</td><td>${escapeHtml(x.company)}</td><td>${escapeHtml(x.ref||'-')}</td><td>${escapeHtml(x.note||'-')}</td><td>${money(x.amount)}</td></tr>`).join(''):emptyRow(5);
+ $('paymentPageTotal').textContent=money(pay);
+ $('paymentSummary').innerHTML=MARKETS.map(m=>`<div class="row"><span>${m}</span><b>${money(total(db.payments.filter(x=>x.company===m),'amount'))}</b></div>`).join('')+`<div class="row gold"><b>Total Received</b><b>${money(pay)}</b></div>`;
+ $('reminderSummary').innerHTML=db.reminders.filter(x=>!x.done).slice(0,4).map(x=>`<div class="row"><span>${escapeHtml(x.text)}<br><small class="muted">${x.date||''}</small></span><button class="smallbtn" onclick="toggleReminder('${x.id}')">✓</button></div>`).join('')||'<div class="empty">No pending reminders</div>';
+ $('allReminders').innerHTML=db.reminders.length?db.reminders.slice().reverse().map(x=>`<div class="row"><span class="${x.done?'muted':''}">${x.done?'✓ ':''}${escapeHtml(x.text)} <small class="muted">${x.date||''}</small></span><button class="smallbtn" onclick="toggleReminder('${x.id}')">${x.done?'Undo':'Done'}</button></div>`).join(''):'<div class="empty">No reminders</div>';
+ $('activityLog').innerHTML=db.activity.length?db.activity.slice(0,20).map(x=>`<div class="row"><span>${escapeHtml(x.text)}</span><small class="muted">${x.date}</small></div>`).join(''):'<div class="empty">No activity yet</div>';
+ drawCharts();
+}
+function drawCharts(){
+ const range=$('range').value,cut=new Date();cut.setDate(cut.getDate()-(range==='all'?3650:Number(range)-1));
+ const filtered=db.sales.filter(x=>range==='all'||new Date(x.date+'T00:00:00')>=cut);
+ $('chartTotal').textContent=money(total(filtered,'amount'));$('periodLabel').textContent=range==='all'?'All records':`Last ${range} days`;
+ const days=[];let n=range==='7'?7:range==='30'?30:14;for(let i=n-1;i>=0;i--){let d=new Date();d.setDate(d.getDate()-i);days.push(d.toISOString().slice(0,10))}
+ drawLine($('salesChart'),days,MARKETS.map((m,i)=>({color:COLORS[i],values:days.map(d=>total(filtered.filter(x=>x.market===m&&x.date===d),'amount'))})));
+ drawDonut($('shareChart'),MARKETS.map((m,i)=>({label:m,value:marketSales(m),color:COLORS[i]})));
+ $('shareLegend').innerHTML=MARKETS.map((m,i)=>`<span><i class="dot" style="background:${COLORS[i]}"></i>${m} ${money(marketSales(m))}</span>`).join('');
+ drawBars($('ordersChart'),MARKETS.map((m,i)=>({label:m,value:marketOrders(m),color:COLORS[i]})));
+}
+function canvasSetup(c){const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.max(1,r.width*d);c.height=Math.max(1,r.height*d);let ctx=c.getContext('2d');ctx.scale(d,d);return {ctx,w:r.width,h:r.height}}
+function drawLine(c,labels,series){let {ctx,w,h}=canvasSetup(c);ctx.clearRect(0,0,w,h);let max=Math.max(1,...series.flatMap(s=>s.values));ctx.strokeStyle='#ffffff18';ctx.fillStyle='#aaa';ctx.font='10px system-ui';for(let j=0;j<4;j++){let y=12+(h-30)*j/3;ctx.beginPath();ctx.moveTo(8,y);ctx.lineTo(w-8,y);ctx.stroke()}series.forEach(s=>{ctx.strokeStyle=s.color;ctx.lineWidth=2;ctx.beginPath();s.values.forEach((v,i)=>{let x=10+(w-20)*(i/Math.max(1,labels.length-1)),y=h-18-(h-38)*v/max;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();s.values.forEach((v,i)=>{if(v){let x=10+(w-20)*(i/Math.max(1,labels.length-1)),y=h-18-(h-38)*v/max;ctx.fillStyle=s.color;ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);ctx.fill()}})});ctx.fillStyle='#aaa';ctx.fillText(labels[0]?.slice(5)||'',8,h-2);ctx.fillText(labels[labels.length-1]?.slice(5)||'',w-28,h-2)}
+function drawDonut(c,items){let {ctx,w,h}=canvasSetup(c);let sum=items.reduce((a,x)=>a+x.value,0),cx=w/2,cy=h/2,r=Math.min(w,h)*.37,inner=r*.62,start=-Math.PI/2;if(!sum){ctx.strokeStyle='#4a463b';ctx.lineWidth=r-inner;ctx.beginPath();ctx.arc(cx,cy,(r+inner)/2,0,Math.PI*2);ctx.stroke()}else items.forEach(x=>{let a=x.value/sum*Math.PI*2;ctx.beginPath();ctx.arc(cx,cy,(r+inner)/2,start,start+a);ctx.strokeStyle=x.color;ctx.lineWidth=r-inner;ctx.stroke();start+=a});ctx.fillStyle='#f5d978';ctx.textAlign='center';ctx.font='bold 16px system-ui';ctx.fillText(money(sum),cx,cy+5);ctx.textAlign='left'}
+function drawBars(c,items){let {ctx,w,h}=canvasSetup(c);let max=Math.max(1,...items.map(x=>x.value)),gap=14,bw=(w-gap*(items.length+1))/items.length;items.forEach((x,i)=>{let bh=(h-35)*x.value/max,xx=gap+i*(bw+gap);ctx.fillStyle=x.color;ctx.fillRect(xx,h-24-bh,bw,bh);ctx.fillStyle='#aaa';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(x.label.slice(0,5),xx+bw/2,h-7);ctx.fillText(String(x.value),xx+bw/2,Math.max(10,h-28-bh))});ctx.textAlign='left'}
+function switchPage(id){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===id));window.scrollTo({top:0,behavior:'smooth'});if(id==='dashboard')drawCharts()}
+document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>switchPage(b.dataset.page)));
+$('range').addEventListener('change',drawCharts);
+window.addEventListener('resize',()=>drawCharts());
+window.openModal=function(type,id){
+ const titles={sale:'Add Sales / Order',stock:'Add Stock / Product',payment:'Add Company Payment',return:'Add Return / RTO',reminder:'Add Reminder / Task',settings:'Dashboard Settings'};
+ $('modalTitle').textContent=titles[type]||'Add Record';let old=type==='stock'&&id?db.stock.find(x=>x.id===id):null;
+ let f='';
+ if(type==='sale')f=`<div class="formgrid"><div class="field"><label>Date</label><input name="date" type="date" value="${today()}" required></div><div class="field"><label>Marketplace</label><select name="market">${marketOptions()}</select></div><div class="field"><label>Order ID</label><input name="orderId" placeholder="Order number"></div><div class="field"><label>Product Name</label><input name="product" required placeholder="Product name"></div><div class="field"><label>SKU (optional)</label><input name="sku"></div><div class="field"><label>Quantity</label><input name="qty" type="number" min="1" value="1" required></div><div class="field full"><label>Sale Amount (₹)</label><input name="amount" type="number" min="0" step=".01" required></div></div><div class="formactions"><button class="btn primary">SAVE ORDER</button></div>`;
+ if(type==='stock')f=`<div class="formgrid"><div class="field"><label>SKU</label><input name="sku" required value="${escapeHtml(old?.sku||'')}"></div><div class="field"><label>Product Name</label><input name="name" required value="${escapeHtml(old?.name||'')}"></div><div class="field"><label>Quantity / Stock</label><input name="qty" type="number" min="0" required value="${old?.qty??''}"></div><div class="field"><label>Low Stock Limit</label><input name="limit" type="number" min="0" value="${old?.limit??db.settings.lowLimit}"></div></div><div class="formactions"><button class="btn primary">SAVE PRODUCT</button></div>`;
+ if(type==='payment')f=`<div class="formgrid"><div class="field"><label>Date</label><input name="date" type="date" value="${today()}" required></div><div class="field"><label>Company / Marketplace</label><select name="company">${marketOptions()}</select></div><div class="field"><label>Reference / Settlement ID</label><input name="ref" placeholder="Payment reference"></div><div class="field"><label>Amount Received (₹)</label><input name="amount" type="number" min="0" step=".01" required></div><div class="field full"><label>Note</label><input name="note" placeholder="Settlement / payment details"></div></div><div class="formactions"><button class="btn primary">SAVE PAYMENT</button></div>`;
+ if(type==='return')f=`<div class="formgrid"><div class="field"><label>Date</label><input name="date" type="date" value="${today()}" required></div><div class="field"><label>Marketplace</label><select name="market">${marketOptions()}</select></div><div class="field"><label>Order ID</label><input name="orderId"></div><div class="field"><label>Product</label><input name="product" required></div><div class="field"><label>Quantity</label><input name="qty" type="number" min="1" value="1"></div><div class="field"><label>Status</label><select name="status"><option>Return</option><option>RTO</option><option>Received</option><option>Refunded</option></select></div></div><div class="formactions"><button class="btn primary">SAVE RETURN</button></div>`;
+ if(type==='reminder')f=`<div class="formgrid"><div class="field full"><label>Reminder / Task</label><input name="text" required placeholder="e.g. Amazon settlement check"></div><div class="field full"><label>Due Date</label><input name="date" type="date" value="${today()}"></div></div><div class="formactions"><button class="btn primary">SAVE REMINDER</button></div>`;
+ if(type==='settings')f=`<div class="field"><label>Low Stock Alert Limit</label><input name="lowLimit" type="number" min="0" value="${db.settings.lowLimit}"></div><div class="formactions"><button class="btn primary">SAVE SETTINGS</button></div>`;
+ $('recordForm').innerHTML=f;$('recordForm').onsubmit=e=>{e.preventDefault();let d=Object.fromEntries(new FormData(e.target).entries());
+ if(type==='sale'){d.id=uid();d.qty=+d.qty;d.amount=+d.amount;db.sales.push(d);log(`Sales added: ${d.market} ${money(d.amount)} (${d.qty} units)`)}
+ if(type==='stock'){d.id=old?.id||uid();d.qty=+d.qty;d.limit=+d.limit;if(old){db.stock=db.stock.map(x=>x.id===old.id?d:x)}else db.stock.push(d);log(`Stock saved: ${d.sku} — ${d.qty} units`)}
+ if(type==='payment'){d.id=uid();d.amount=+d.amount;db.payments.push(d);log(`Payment received from ${d.company}: ${money(d.amount)}`)}
+ if(type==='return'){d.id=uid();d.qty=+d.qty;db.returns.push(d);log(`Return/RTO recorded: ${d.market} — ${d.product}`)}
+ if(type==='reminder'){d.id=uid();d.done=false;db.reminders.push(d);log(`Reminder added: ${d.text}`)}
+ if(type==='settings'){db.settings.lowLimit=+d.lowLimit;log(`Low stock limit changed to ${d.lowLimit}`)}
+ closeModal();save();
+ };$('modal').classList.add('show')
+};
+window.closeModal=()=> $('modal').classList.remove('show');
+window.editStock=id=>openModal('stock',id);
+window.deleteRecord=(type,id)=>{if(!confirm('Delete this record?'))return;db[type]=db[type].filter(x=>x.id!==id);log('A record was deleted');save()};
+window.toggleReminder=id=>{let x=db.reminders.find(x=>x.id===id);if(x){x.done=!x.done;save()}};
+window.exportData=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='JJ-Fashion-Backup-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)};
+window.importData=e=>{let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!confirm('Import backup? This will replace current app records.'))return;db={...blank(),...x,settings:{lowLimit:5,...x.settings}};log('Backup imported');save();alert('Backup imported successfully')}catch(err){alert('Invalid backup file')}};r.readAsText(file);e.target.value=''};
+$('owner').addEventListener('change',()=>{});
+
+window.selectVoiceMode=function(mode){
+ document.getElementById('walkieControls').classList.toggle('show',mode==='walkie');
+ document.getElementById('liveControls').classList.toggle('show',mode==='live');
+ document.getElementById('chooseWalkie').classList.toggle('selected',mode==='walkie');
+ document.getElementById('chooseLive').classList.toggle('selected',mode==='live');
+};
+const voiceState={walkie:false,live:false};
+window.toggleVoiceMode=function(mode){
+ voiceState[mode]=!voiceState[mode];
+ const isOn=voiceState[mode];
+ const status=document.getElementById(mode+'Status');
+ const button=document.getElementById(mode+'Toggle');
+ status.textContent=isOn?'ON':'OFF';
+ status.classList.toggle('on',isOn);
+ button.classList.toggle('on',isOn);
+ button.textContent=mode==='walkie'
+  ?(isOn?'TURN WALKIE-TALKIE OFF':'TURN WALKIE-TALKIE ON')
+  :(isOn?'TURN LIVE OFF':'TURN LIVE ON');
+};
+
+render();
+})();
+</script>
+</body>
+</html>
