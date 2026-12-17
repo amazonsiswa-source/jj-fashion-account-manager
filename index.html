@@ -35,8 +35,23 @@ select,input,textarea{background:#0f1010;color:#f7f2e7;border:1px solid #5b4a25;
 .pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#302711;color:var(--gold2);font-size:10px}
 .formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.field label{display:block;color:var(--muted);font-size:11px;margin:0 0 5px}.field.full{grid-column:1/-1}
 .formactions{display:flex;gap:8px;margin-top:12px}.formactions button{flex:1}
-.bottom{position:fixed;bottom:0;left:0;right:0;z-index:6;display:grid;grid-template-columns:repeat(5,1fr);background:#11110e;border-top:1px solid #5b4a25;padding:7px 3px max(7px,env(safe-area-inset-bottom))}
+.bottom{position:fixed;bottom:0;left:0;right:0;z-index:6;display:grid;grid-template-columns:repeat(6,1fr);background:#11110e;border-top:1px solid #5b4a25;padding:7px 3px max(7px,env(safe-area-inset-bottom))}
 .bottom button{background:none;border:0;color:#c6b98f;font-size:10px;padding:4px 0}.bottom button span{display:block;font-size:19px;margin-bottom:1px}.bottom button.active{color:var(--gold2)}
+
+.voice-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.voice-choice button{border:1px solid #705b2b;background:#211d13;color:var(--gold2);border-radius:14px;padding:15px 10px;font-weight:800;text-align:left}
+.voice-choice button.selected{background:linear-gradient(145deg,#3a3018,#211b0d);border-color:var(--gold2);box-shadow:0 0 0 1px #e9bd4544}
+.voice-choice small{display:block;color:var(--muted);font-weight:500;margin-top:5px}
+.voice-controls{display:none;margin-top:12px;padding:13px;border:1px solid var(--line);border-radius:14px;background:#101111}
+.voice-controls.show{display:block}
+.voice-toggle{width:100%;padding:13px;border-radius:12px;border:1px solid #705b2b;background:#262115;color:var(--gold2);font-weight:800;margin-top:8px}
+.voice-toggle.on{background:linear-gradient(120deg,#f2d477,#d6a72e);color:#17130a;border-color:#f5d978}
+.voice-status{display:inline-block;padding:4px 9px;border-radius:20px;background:#302711;color:var(--gold2);font-size:11px}
+.voice-status.on{background:#123126;color:#75e0b8}
+.voice-admins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.voice-admin{border:1px solid #4b4024;border-radius:12px;padding:12px;background:#171713}
+.voice-admin b{display:block;color:var(--gold2)}
+.voice-note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:12px}
 .page{display:none}.page.active{display:block}
 .alert{background:#2a2110;border:1px solid #705b2b;color:#e8d49a;border-radius:11px;padding:10px;font-size:12px;margin-top:10px}
 .modal{display:none;position:fixed;inset:0;background:#000b;z-index:10;padding:18px;align-items:center;justify-content:center}.modal.show{display:flex}.modalbox{background:#171713;border:1px solid var(--gold);border-radius:18px;padding:17px;width:min(520px,100%);max-height:90vh;overflow:auto}.modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.modalhead h3{margin:0;color:var(--gold2)}.close{background:#302711;color:var(--gold2);border:1px solid var(--line);border-radius:9px;padding:6px 10px}
@@ -62,7 +77,7 @@ select,input,textarea{background:#0f1010;color:#f7f2e7;border:1px solid #5b4a25;
   <div class="kpi"><small>LOW STOCK ALERT</small><strong id="lowCount" class="red">0</strong><em>At or below limit</em></div>
  </div>
  <nav class="tabs" id="tabs">
-  <button class="active" data-page="dashboard">Dashboard</button><button data-page="stock">Stock</button><button data-page="orders">Orders</button><button data-page="returns">Returns</button><button data-page="payments">Payments</button><button data-page="more">More</button>
+  <button class="active" data-page="dashboard">Dashboard</button><button data-page="stock">Stock</button><button data-page="orders">Orders</button><button data-page="returns">Returns</button><button data-page="payments">Payments</button><button data-page="voice">Voice</button><button data-page="more">More</button>
  </nav>
  <section class="page active" id="dashboard">
   <div class="panel"><h3>▥ Sales Overview <select id="range" style="float:right;width:auto;padding:5px 8px;font-size:11px"><option value="7">Last 7 Days</option><option value="30">Last 30 Days</option><option value="all">All Time</option></select></h3><div class="grid2"><div><small class="muted">TOTAL SALES</small><div class="gold" style="font-size:27px;font-weight:800" id="chartTotal">₹0</div><span class="pill" id="periodLabel">All records</span></div><div class="chartbox"><canvas id="salesChart"></canvas></div></div><div class="legend"><span><i class="dot" style="background:#e9bd45"></i>Amazon</span><span><i class="dot" style="background:#45c8ef"></i>Flipkart</span><span><i class="dot" style="background:#e66ac0"></i>Meesho</span><span><i class="dot" style="background:#ef6969"></i>JioMart</span><span><i class="dot" style="background:#54c7a5"></i>My Store</span></div></div>
@@ -79,6 +94,33 @@ select,input,textarea{background:#0f1010;color:#f7f2e7;border:1px solid #5b4a25;
  <section class="page" id="orders"><div class="panel"><h3>🛒 Order Management <button class="smallbtn" style="float:right" onclick="openModal('sale')">＋ Add Order</button></h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Marketplace</th><th>Order ID</th><th>Product</th><th>Qty</th><th>Amount</th></tr></thead><tbody id="ordersTable"></tbody></table></div></div></section>
  <section class="page" id="returns"><div class="panel"><h3>↻ Return / RTO <button class="smallbtn" style="float:right" onclick="openModal('return')">＋ Add Return</button></h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Marketplace</th><th>Order ID</th><th>Product</th><th>Qty</th><th>Status</th></tr></thead><tbody id="returnsTable"></tbody></table></div></div></section>
  <section class="page" id="payments"><div class="panel"><h3>₹ Company Payment / Settlement <button class="smallbtn" style="float:right" onclick="openModal('payment')">＋ Add Payment</button></h3><div class="kpi"><small>TOTAL RECEIVED</small><strong id="paymentPageTotal">₹0</strong></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Company</th><th>Reference</th><th>Note</th><th>Amount</th></tr></thead><tbody id="paymentsTable"></tbody></table></div></div></section>
+ 
+ <section class="page" id="voice">
+  <div class="panel">
+   <h3>◉ JJ FASHION LIVE CONNECT</h3>
+   <div class="voice-admins">
+    <div class="voice-admin"><b>Jafar</b><small class="muted">Admin</small></div>
+    <div class="voice-admin"><b>Javed</b><small class="muted">Admin</small></div>
+   </div>
+   <p class="muted" style="margin:13px 0 8px">Choose a communication mode</p>
+   <div class="voice-choice">
+    <button type="button" id="chooseWalkie" onclick="selectVoiceMode('walkie')">▣ WALKIE-TALKIE<small>Push-to-talk mode</small></button>
+    <button type="button" id="chooseLive" onclick="selectVoiceMode('live')">◉ LIVE VOICE<small>Two-way live voice mode</small></button>
+   </div>
+   <div class="voice-controls" id="walkieControls">
+    <div class="row"><b class="gold">Walkie-Talkie Control</b><span class="voice-status" id="walkieStatus">OFF</span></div>
+    <button type="button" class="voice-toggle" id="walkieToggle" onclick="toggleVoiceMode('walkie')">TURN WALKIE-TALKIE ON</button>
+    <p class="voice-note">Turn this mode ON or OFF independently. Push-to-talk audio will be connected after voice backend setup.</p>
+   </div>
+   <div class="voice-controls" id="liveControls">
+    <div class="row"><b class="gold">Live Voice Control</b><span class="voice-status" id="liveStatus">OFF</span></div>
+    <button type="button" class="voice-toggle" id="liveToggle" onclick="toggleVoiceMode('live')">TURN LIVE ON</button>
+    <p class="voice-note">Turn Live Voice ON or OFF independently. Two-way live audio will be connected after voice backend setup.</p>
+   </div>
+   <div class="alert">These controls currently switch the mode status in this browser only. They do not yet transmit or receive voice. Real communication between Jafar and Javed requires secure sign-in, an online backend and microphone permission.</div>
+  </div>
+ </section>
+
  <section class="page" id="more">
   <div class="panel"><h3>✦ Tools & Settings</h3><div class="actions"><button class="btn" onclick="openModal('reminder')">＋ Reminder / Task</button><button class="btn" onclick="exportData()">⇩ Export Backup</button><button class="btn" onclick="document.getElementById('importFile').click()">⇧ Import Backup</button><button class="btn" onclick="openModal('settings')">⚙ Settings</button></div><input id="importFile" type="file" accept="application/json" style="display:none" onchange="importData(event)"><div class="alert">Marketplace figures are entered manually. Automatic Amazon / Flipkart / Meesho / JioMart account connection is not enabled in this standalone version.</div></div>
   <div class="panel"><h3>♧ All Reminders</h3><div id="allReminders"></div></div>
@@ -86,7 +128,7 @@ select,input,textarea{background:#0f1010;color:#f7f2e7;border:1px solid #5b4a25;
  </section>
 </main>
 <nav class="bottom">
- <button class="active" data-page="dashboard"><span>⌂</span>Dashboard</button><button data-page="stock"><span>◇</span>Stock</button><button data-page="orders"><span>🛒</span>Orders</button><button data-page="payments"><span>₹</span>Payment</button><button data-page="more"><span>▦</span>More</button>
+ <button class="active" data-page="dashboard"><span>⌂</span>Dashboard</button><button data-page="stock"><span>◇</span>Stock</button><button data-page="orders"><span>🛒</span>Orders</button><button data-page="payments"><span>₹</span>Payment</button><button data-page="voice"><span>◉</span>Voice</button><button data-page="more"><span>▦</span>More</button>
 </nav>
 <div class="modal" id="modal"><div class="modalbox"><div class="modalhead"><h3 id="modalTitle">Add Record</h3><button class="close" onclick="closeModal()">✕</button></div><form id="recordForm"></form></div></div>
 <script>
@@ -178,6 +220,27 @@ window.toggleReminder=id=>{let x=db.reminders.find(x=>x.id===id);if(x){x.done=!x
 window.exportData=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='JJ-Fashion-Backup-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)};
 window.importData=e=>{let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!confirm('Import backup? This will replace current app records.'))return;db={...blank(),...x,settings:{lowLimit:5,...x.settings}};log('Backup imported');save();alert('Backup imported successfully')}catch(err){alert('Invalid backup file')}};r.readAsText(file);e.target.value=''};
 $('owner').addEventListener('change',()=>{});
+
+window.selectVoiceMode=function(mode){
+ document.getElementById('walkieControls').classList.toggle('show',mode==='walkie');
+ document.getElementById('liveControls').classList.toggle('show',mode==='live');
+ document.getElementById('chooseWalkie').classList.toggle('selected',mode==='walkie');
+ document.getElementById('chooseLive').classList.toggle('selected',mode==='live');
+};
+const voiceState={walkie:false,live:false};
+window.toggleVoiceMode=function(mode){
+ voiceState[mode]=!voiceState[mode];
+ const isOn=voiceState[mode];
+ const status=document.getElementById(mode+'Status');
+ const button=document.getElementById(mode+'Toggle');
+ status.textContent=isOn?'ON':'OFF';
+ status.classList.toggle('on',isOn);
+ button.classList.toggle('on',isOn);
+ button.textContent=mode==='walkie'
+  ?(isOn?'TURN WALKIE-TALKIE OFF':'TURN WALKIE-TALKIE ON')
+  :(isOn?'TURN LIVE OFF':'TURN LIVE ON');
+};
+
 render();
 })();
 </script>
