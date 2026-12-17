@@ -1,1 +1,297 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#11100e">
+<title>JJ Fashion Account Manager</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10100e;color:#f7f2e7;font-family:Arial,sans-serif}
+header{background:#1c1911;border-bottom:1px solid #80652d;padding:18px;position:sticky;top:0;z-index:5}
+header small{color:#d8b45c;letter-spacing:3px;font-weight:bold}
+header h2{margin:5px 0;color:#f0d58d;font-size:20px}
+main{max-width:1050px;margin:auto;padding:14px 14px 90px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.card,.panel{background:#1c1b17;border:1px solid #403725;border-radius:13px;padding:14px;margin-top:12px}
+.metric small{color:#aaa18d;font-size:11px}
+.metric strong{display:block;color:#f0d58d;font-size:23px;margin-top:9px}
+h3{color:#e7c675;font-size:15px;margin:0 0 13px}
+.tabs{display:flex;gap:7px;overflow:auto;padding:12px 0}
+button{background:#342a18;color:#f0d58d;border:1px solid #82662f;border-radius:9px;padding:11px 13px;font-weight:bold;cursor:pointer}
+button.active,.primary{background:#d8b45c;color:#17130b}
+.tabs button{white-space:nowrap}
+input,select{width:100%;background:#11100e;color:white;border:1px solid #55472d;padding:12px;border-radius:8px;margin-top:5px}
+label{display:block;color:#aaa18d;font-size:12px;margin-top:12px}
+form button{width:100%;margin-top:14px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.page{display:none}.page.active{display:block}
+.market{display:grid;grid-template-columns:75px 1fr auto;gap:8px;align-items:center;margin:12px 0;font-size:12px}
+.track{height:9px;background:#39352c;border-radius:8px;overflow:hidden}
+.fill{height:100%;border-radius:8px}
+.amazon{background:#e6a23b}.flipkart{background:#5599e8}
+.meesho{background:#d66ca8}.jiomart{background:#65b6a2}
+.mystore{background:#a78be0}
+.item{padding:12px 0;border-bottom:1px solid #39352c;font-size:13px}
+.muted{color:#aaa18d;font-size:11px;margin-top:5px}
+.alert{color:#ff9b83}
+table{width:100%;border-collapse:collapse;font-size:12px}
+td,th{text-align:left;padding:10px 5px;border-bottom:1px solid #39352c}
+th{color:#d8b45c}
+.scroll{overflow-x:auto}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#191812;border-top:1px solid #725a2c;display:flex;justify-content:space-around;padding:9px 2px}
+.nav button{border:0;background:transparent;padding:7px 5px;font-size:11px;color:#c8b98e}
+.nav button.active{color:#f0d58d}
+.notice{background:#2b2315;color:#e7c675;padding:11px;border-radius:9px;font-size:12px;margin-top:12px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr)}.layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}}
+</style>
+</head>
+<body>
+<header>
+<div class="row">
+<div><small>JJ FASHION</small><h2>ACCOUNT MANAGER</h2></div>
+<span style="color:#d8b45c">● MANAGEMENT</span>
+</div>
+</header>
+<main>
+<div class="row">
+<div><div class="muted" id="date"></div><b>Business Overview</b></div>
+<select id="admin" style="width:125px" onchange="currentAdmin=this.value">
+<option>Jafar</option><option>Javed</option>
+</select>
+</div>
+
+<div class="grid">
+<div class="card metric"><small>TOTAL SALES</small><strong id="totalSales">₹0</strong></div>
+<div class="card metric"><small>TOTAL ORDERS</small><strong id="totalOrders">0</strong></div>
+<div class="card metric"><small>TOTAL PAYMENTS</small><strong id="totalPayments">₹0</strong></div>
+<div class="card metric"><small>TOTAL STOCK</small><strong id="totalStock">0</strong></div>
+</div>
+
+<div class="tabs">
+<button class="active" onclick="show('dashboard',this)">Overview</button>
+<button onclick="show('sales',this)">Sales</button>
+<button onclick="show('stock',this)">Stock</button>
+<button onclick="show('payments',this)">Payments</button>
+<button onclick="show('history',this)">Activity</button>
+</div>
+
+<section id="dashboard" class="page active">
+<div class="layout">
+<div class="panel">
+<h3>Marketplace Sales</h3>
+<div id="marketBars"></div>
+<div class="notice">Manual entry only. No automatic marketplace connection.</div>
+</div>
+<div class="panel">
+<h3>Quick Actions</h3>
+<div class="grid">
+<button onclick="show('sales')">+ Add Sales</button>
+<button onclick="show('stock')">+ Add Stock</button>
+<button onclick="show('payments')">+ Payment</button>
+<button onclick="show('history')">Activity Log</button>
+</div>
+</div>
+</div>
+<div class="panel">
+<div class="row"><h3>LOW STOCK ALERT</h3><span id="lowCount" class="muted">0 Alerts</span></div>
+<div id="lowList" class="muted">No low stock products.</div>
+</div>
+<div class="panel">
+<h3>Recent Activity</h3>
+<div id="recent"></div>
+</div>
+</section>
+
+<section id="sales" class="page">
+<div class="panel">
+<h3>Add Marketplace Sales</h3>
+<form id="salesForm">
+<div class="formgrid">
+<div><label>Marketplace</label>
+<select id="market">
+<option>Amazon</option><option>Flipkart</option>
+<option>Meesho</option><option>JioMart</option><option>My Store</option>
+</select></div>
+<div><label>Date</label><input type="date" id="salesDate" required></div>
+<div><label>Order Count</label><input type="number" id="orders" min="0" required></div>
+<div><label>Total Sales (₹)</label><input type="number" id="amount" min="0" step=".01" required></div>
+</div>
+<label>Notes</label><input id="salesNote" placeholder="Optional note">
+<button class="primary">SAVE SALES</button>
+</form>
+</div>
+<div class="panel"><h3>Sales Records</h3><div class="scroll" id="salesTable"></div></div>
+</section>
+
+<section id="stock" class="page">
+<div class="panel">
+<h3>Add / Update Product</h3>
+<form id="stockForm">
+<label>Product Name</label><input id="productName" required>
+<label>SKU</label><input id="sku" required>
+<div class="formgrid">
+<div><label>Available Quantity</label><input type="number" id="quantity" min="0" required></div>
+<div><label>Low Stock Limit</label><input type="number" id="limit" value="5" min="0"></div>
+</div>
+<button class="primary">SAVE PRODUCT</button>
+</form>
+</div>
+<div class="panel">
+<h3>Order / Return Stock Update</h3>
+<form id="movementForm">
+<label>Select Product</label><select id="productSelect"></select>
+<label>Movement</label>
+<select id="movement"><option value="order">Order (Deduct Stock)</option><option value="return">Sellable Return (Add Stock)</option></select>
+<label>Quantity</label><input type="number" id="movementQty" min="1" required>
+<button class="primary">UPDATE STOCK</button>
+</form>
+</div>
+<div class="panel"><h3>Product Inventory</h3><div class="scroll" id="stockTable"></div></div>
+</section>
+
+<section id="payments" class="page">
+<div class="panel">
+<h3>Add Company Payment</h3>
+<form id="paymentForm">
+<label>Company</label>
+<select id="company"><option>Amazon</option><option>Flipkart</option><option>Meesho</option><option>JioMart</option><option>My Store</option><option>Other</option></select>
+<label>Payment Date</label><input type="date" id="paymentDate" required>
+<label>Payment Amount (₹)</label><input type="number" id="paymentAmount" min=".01" step=".01" required>
+<label>Reference / Note</label><input id="paymentNote">
+<button class="primary">SAVE PAYMENT</button>
+</form>
+</div>
+<div class="panel"><h3>Payment Records</h3><div id="paymentTable"></div></div>
+</section>
+
+<section id="history" class="page">
+<div class="panel">
+<h3>Activity History</h3>
+<div class="notice">Each entry records the selected admin name, action, date and time. This selector is not secure login authentication.</div>
+<div id="historyList"></div>
+</div>
+</section>
+
+<div class="panel">
+<div class="row"><h3>DATA BACKUP</h3></div>
+<button onclick="backup()">EXPORT BACKUP</button>
+<label>Restore Backup</label><input type="file" id="restore" accept=".json">
+<button onclick="exportSales()">EXPORT SALES CSV</button>
+</div>
+</main>
+
+<nav class="nav">
+<button class="active" onclick="show('dashboard',this)">⌂<br>Home</button>
+<button onclick="show('sales',this)">▤<br>Sales</button>
+<button onclick="show('stock',this)">▦<br>Stock</button>
+<button onclick="show('payments',this)">₹<br>Payments</button>
+<button onclick="show('history',this)">◷<br>Activity</button>
+</nav>
+
+<script>
+const KEY='JJ_FASHION_ACCOUNT_V1';
+let db=JSON.parse(localStorage.getItem(KEY)||'{"sales":[],"products":[],"payments":[],"history":[]}');
+let currentAdmin='Jafar';
+const $=id=>document.getElementById(id);
+const today=new Date().toISOString().slice(0,10);
+$('date').textContent=new Date().toLocaleDateString();
+$('salesDate').value=today;
+$('paymentDate').value=today;
+
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function log(action,detail){
+db.history.unshift({action,detail,by:currentAdmin,date:new Date().toLocaleString()});
+}
+function money(n){return '₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2})}
+function show(id,btn){
+document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+$(id).classList.add('active');
+document.querySelectorAll('button').forEach(x=>{if(x.parentElement.classList.contains('tabs')||x.parentElement.classList.contains('nav'))x.classList.remove('active')});
+if(btn)btn.classList.add('active');
+render();
+window.scrollTo(0,0);
+}
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+$('salesForm').onsubmit=e=>{
+e.preventDefault();
+let r={market:$('market').value,date:$('salesDate').value,orders:+$('orders').value,amount:+$('amount').value,note:$('salesNote').value};
+db.sales.unshift(r);
+log('Sales Added',r.market+' - '+r.orders+' orders - '+money(r.amount));
+e.target.reset();$('salesDate').value=today;save();
+};
+$('stockForm').onsubmit=e=>{
+e.preventDefault();
+let sku=$('sku').value.trim();
+let p=db.products.find(x=>x.sku.toLowerCase()===sku.toLowerCase());
+if(p){p.name=$('productName').value;p.qty=+$('quantity').value;p.limit=+$('limit').value;log('Product Updated',sku+' stock '+p.qty)}
+else{p={name:$('productName').value,sku,qty:+$('quantity').value,limit:+$('limit').value};db.products.push(p);log('Product Added',p.name+' / '+sku)}
+e.target.reset();$('limit').value=5;save();
+};
+$('movementForm').onsubmit=e=>{
+e.preventDefault();
+let p=db.products.find(x=>x.sku===$('productSelect').value);
+if(!p)return alert('Add a product first.');
+let q=+$('movementQty').value,t=$('movement').value;
+if(t==='order'&&q>p.qty)return alert('Insufficient stock.');
+p.qty+=t==='order'?-q:q;
+log(t==='order'?'Order Stock Deducted':'Sellable Return Added',p.sku+' quantity '+q);
+e.target.reset();save();
+};
+$('paymentForm').onsubmit=e=>{
+e.preventDefault();
+let r={company:$('company').value,date:$('paymentDate').value,amount:+$('paymentAmount').value,note:$('paymentNote').value};
+db.payments.unshift(r);log('Payment Received',r.company+' '+money(r.amount));
+e.target.reset();$('paymentDate').value=today;save();
+};
+function render(){
+$('totalSales').textContent=money(db.sales.reduce((a,x)=>a+x.amount,0));
+$('totalOrders').textContent=db.sales.reduce((a,x)=>a+x.orders,0);
+$('totalPayments').textContent=money(db.payments.reduce((a,x)=>a+x.amount,0));
+$('totalStock').textContent=db.products.reduce((a,x)=>a+x.qty,0);
+let names=['Amazon','Flipkart','Meesho','JioMart','My Store'];
+let classes=['amazon','flipkart','meesho','jiomart','mystore'];
+let totals=names.map(n=>db.sales.filter(x=>x.market===n).reduce((a,x)=>a+x.amount,0));
+let max=Math.max(1,...totals);
+$('marketBars').innerHTML=names.map((n,i)=>`<div class="market"><span>${n}</span><div class="track"><div class="fill ${classes[i]}" style="width:${totals[i]/max*100}%"></div></div><b>${money(totals[i])}</b></div>`).join('');
+let low=db.products.filter(p=>p.qty<=p.limit);
+$('lowCount').textContent=low.length+' Alerts';
+$('lowList').innerHTML=low.map(p=>`<div class="item"><b>${safe(p.name)}</b><div class="muted">SKU: ${safe(p.sku)}</div><b class="alert">${p.qty} Units Left</b></div>`).join('')||'No low stock products.';
+$('recent').innerHTML=db.history.slice(0,5).map(h=>`<div class="item"><b>${safe(h.action)}</b><div>${safe(h.detail)}</div><div class="muted">${safe(h.by)} · ${safe(h.date)}</div></div>`).join('')||'No activity yet.';
+$('salesTable').innerHTML=table(['Date','Marketplace','Orders','Sales'],db.sales.map(x=>[x.date,x.market,x.orders,money(x.amount)]));
+$('stockTable').innerHTML=table(['Product Name','SKU','Stock'],db.products.map(x=>[safe(x.name),safe(x.sku),x.qty]));
+$('productSelect').innerHTML=db.products.map(x=>`<option value="${safe(x.sku)}">${safe(x.sku)} - ${safe(x.name)} (${x.qty})</option>`).join('');
+$('paymentTable').innerHTML=table(['Date','Company','Amount','Note'],db.payments.map(x=>[x.date,x.company,money(x.amount),safe(x.note)]));
+$('historyList').innerHTML=db.history.map(x=>`<div class="item"><b>${safe(x.action)}</b><div>${safe(x.detail)}</div><div class="muted">By ${safe(x.by)} · ${safe(x.date)}</div></div>`).join('')||'No activity yet.';
+}
+function table(head,rows){
+if(!rows.length)return '<p class="muted">No records yet.</p>';
+return '<table><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table>';
+}
+function backup(){
+let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+download(blob,'jj-fashion-backup.json');
+}
+function exportSales(){
+let rows=[['Date','Marketplace','Orders','Sales'],...db.sales.map(x=>[x.date,x.market,x.orders,x.amount])];
+let csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n');
+download(new Blob([csv],{type:'text/csv'}),'jj-sales.csv');
+}
+function download(blob,name){
+let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href);
+}
+$('restore').onchange=async e=>{
+try{
+let d=JSON.parse(await e.target.files[0].text());
+if(!d.sales||!d.products||!d.payments)throw Error();
+db=d;log('Backup Restored','Backup imported');save();alert('Backup restored.');
+}catch(err){alert('Invalid backup file.')}
+};
+render();
+</script>
+</body>
+</html>
+
